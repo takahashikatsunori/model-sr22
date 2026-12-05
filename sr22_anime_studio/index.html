@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>航空大学校 SR22 (JA71MA) 2Dアニメ離着陸スタジオ</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="appLayout">
+    <!-- Left Main Stage -->
+    <main id="stage">
+      <canvas id="animeCanvas"></canvas>
+
+      <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-title">Cirrus SR22 (JA71MA) モデル読込中...</div>
+        <div class="loading-sub">航空大学校 2Dアニメスタジオを起動しています</div>
+      </div>
+
+      <button id="btnToggleSidebar" title="パネル表示切替">⚙ パネル</button>
+
+      <!-- Floating Bottom Playback & Timeline Bar -->
+      <div id="playbackBar">
+        <div class="pb-top">
+          <div class="pb-controls">
+            <button id="btnPlay" class="pb-btn primary">⏸ 一時停止</button>
+            <button id="btnRestart" class="pb-btn">⏮ 最初</button>
+            <label class="pb-check">
+              <input type="checkbox" id="chkLoop" checked />
+              ループ
+            </label>
+          </div>
+          <div id="phaseBadge">宮崎空港 (RJFM) • BRAKE HOLD</div>
+          <div id="timeReadout">0.0s / 12.0s</div>
+        </div>
+        <input id="timelineScrubber" type="range" min="0" max="1000" value="350" />
+      </div>
+    </main>
+
+    <!-- Right Anime Director Control Sidebar -->
+    <aside id="sidebar">
+      <header class="sidebar-header">
+        <div class="brand-badge">CATC JA71MA</div>
+        <div>
+          <h1>SR22 2Dアニメスタジオ</h1>
+          <p>宮崎・仙台・帯広 離着陸ジェネレーター</p>
+        </div>
+      </header>
+
+      <div class="sidebar-scroll">
+        <!-- 1. Scene Setup -->
+        <section class="panel-card">
+          <h2>1. シーン・空港設定</h2>
+          <div class="field">
+            <label>空港（航空大学校 拠点）</label>
+            <div class="seg-group" id="airportSeg">
+              <button class="active" data-airport="miyazaki">宮崎 (RJFM)</button>
+              <button data-airport="sendai">仙台 (RJSS)</button>
+              <button data-airport="obihiro">帯広 (RJCB)</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>フライトシナリオ</label>
+            <div class="seg-group" id="scenarioSeg">
+              <button class="active" data-scenario="takeoff">🛫 離陸</button>
+              <button data-scenario="landing">🛬 着陸</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>空・時間帯</label>
+            <div class="seg-group" id="skySeg">
+              <button class="active" data-sky="daylight">☀ 快晴</button>
+              <button data-sky="sunset">🌇 夕焼け</button>
+              <button data-sky="morning">🌅 朝</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Camera Work -->
+        <section class="panel-card">
+          <div class="card-title-row">
+            <h2>2. カメラワーク</h2>
+            <button id="btnResetCam" class="mini-btn">リセット</button>
+          </div>
+          <div class="field">
+            <label for="cameraPreset">カメラプリセット</label>
+            <select id="cameraPreset">
+              <option value="hero_chase" selected>ドラマチック追従 (Hero Chase)</option>
+              <option value="spotter_pan">滑走路脇・定点パン (Spotter Pan)</option>
+              <option value="wing_view">主翼マウント風 (Wing View)</option>
+              <option value="nose_lead">前方リード追従 (Nose Lead)</option>
+              <option value="tower">管制塔ビュー (Tower Cam)</option>
+              <option value="free_orbit">フリーカメラ (マウスドラッグ)</option>
+            </select>
+          </div>
+          <div class="slider-row">
+            <span>カメラ距離</span>
+            <input id="camDist" type="range" min="5" max="150" step="0.5" value="15.5" />
+            <span class="val" id="camDistVal">15.5m</span>
+          </div>
+          <div class="slider-row">
+            <span>水平角 (Azimuth)</span>
+            <input id="camAzim" type="range" min="-180" max="180" step="1" value="-140" />
+            <span class="val" id="camAzimVal">-140°</span>
+          </div>
+          <div class="slider-row">
+            <span>仰角 (Elevation)</span>
+            <input id="camElev" type="range" min="-10" max="65" step="1" value="11" />
+            <span class="val" id="camElevVal">11°</span>
+          </div>
+          <div class="slider-row">
+            <span>画角 (FOV)</span>
+            <input id="camFov" type="range" min="22" max="85" step="1" value="42" />
+            <span class="val" id="camFovVal">42°</span>
+          </div>
+          <div class="slider-row">
+            <span>手ブレ演出</span>
+            <input id="camShake" type="range" min="0" max="1" step="0.05" value="0.18" />
+            <span class="val" id="camShakeVal">0.18</span>
+          </div>
+        </section>
+
+        <!-- 3. 2D Anime Visual Style -->
+        <section class="panel-card">
+          <h2>3. 2Dアニメ表現</h2>
+          <div class="slider-row">
+            <span>輪郭線の太さ</span>
+            <input id="outlineThick" type="range" min="0" max="3" step="0.05" value="1.35" />
+            <span class="val" id="outlineThickVal">1.35px</span>
+          </div>
+          <div class="slider-row">
+            <span>輪郭線の濃さ</span>
+            <input id="outlineOpacity" type="range" min="0" max="1" step="0.05" value="0.88" />
+            <span class="val" id="outlineOpacityVal">0.88</span>
+          </div>
+          <div class="field-inline">
+            <label for="toonSteps">トゥーン階調</label>
+            <select id="toonSteps">
+              <option value="2">2段階 (パキッと)</option>
+              <option value="3" selected>3段階 (標準アニメ)</option>
+              <option value="4">4段階 (リッチ)</option>
+              <option value="16">滑らか (グラデーション)</option>
+            </select>
+          </div>
+          <div class="slider-row">
+            <span>色彩の鮮やかさ</span>
+            <input id="vibrance" type="range" min="0.8" max="1.6" step="0.05" value="1.15" />
+            <span class="val" id="vibranceVal">1.15</span>
+          </div>
+          <div class="slider-row">
+            <span>逆光リムライト</span>
+            <input id="rimStrength" type="range" min="0" max="1.2" step="0.05" value="0.42" />
+            <span class="val" id="rimStrengthVal">0.42</span>
+          </div>
+          <div class="slider-row">
+            <span>雲のボリューム</span>
+            <input id="cloudDensity" type="range" min="0" max="1.5" step="0.1" value="1.0" />
+            <span class="val" id="cloudDensityVal">1.0</span>
+          </div>
+          <div class="check-row">
+            <label><input type="checkbox" id="chkSpeedLines" checked /> 集中線・スピード線</label>
+            <label><input type="checkbox" id="chkCaption" checked /> シネマ字幕表示</label>
+          </div>
+        </section>
+
+        <!-- 4. Flight Duration & Speed -->
+        <section class="panel-card">
+          <h2>4. アニメ時間・再生設定</h2>
+          <div class="slider-row">
+            <span>クリップ長さ</span>
+            <input id="clipDuration" type="range" min="6" max="20" step="1" value="12" />
+            <span class="val" id="clipDurationVal">12s</span>
+          </div>
+          <div class="slider-row">
+            <span>再生スピード</span>
+            <input id="playSpeed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" />
+            <span class="val" id="playSpeedVal">1.0x</span>
+          </div>
+        </section>
+
+        <!-- 5. Video Export -->
+        <section class="panel-card export-card">
+          <h2>5. 独立動画ファイル書き出し</h2>
+          <div class="export-grid">
+            <div class="field">
+              <label for="exportRes">解像度</label>
+              <select id="exportRes">
+                <option value="720p" selected>1280×720 (HD)</option>
+                <option value="1080p">1920×1080 (Full HD)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exportFps">FPS</label>
+              <select id="exportFps">
+                <option value="30" selected>30 fps</option>
+                <option value="60">60 fps</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exportFormat">形式</label>
+              <select id="exportFormat">
+                <option value="auto" selected>自動 (推奨)</option>
+                <option value="mp4">MP4</option>
+                <option value="webm">WebM</option>
+              </select>
+            </div>
+          </div>
+          <div id="codecHint" class="codec-hint">コーデック確認中...</div>
+          <div class="export-actions">
+            <button id="btnExport" class="action-btn primary">🎬 動画を書き出し・ダウンロード</button>
+            <button id="btnSnapshot" class="action-btn secondary">📷 静止画保存 (PNG)</button>
+          </div>
+          <div id="exportProgressWrap" class="hidden">
+            <div class="progress-track">
+              <div id="exportProgressBar"></div>
+            </div>
+            <div id="exportStatusText">準備中...</div>
+          </div>
+          <a id="redownloadLink" class="redownload-link hidden" href="#">再ダウンロード</a>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Offline & file:// compatible classic scripts -->
+  <script src="vendor/three-bundle.js"></script>
+  <script src="assets/sr22_ja71ma_b64.js"></script>
+  <script src="airports.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

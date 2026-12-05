@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CATC Cirrus SR22 (JA71MA) 2D Anime 3D Terrain Flight Simulator</title>
+  <style>
+/*__CSS__*/
+  </style>
+</head>
+<body>
+  <div class="sim-root">
+    <canvas id="simCanvas"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="loading-title">CATC Cirrus SR22 (JA71MA) Flight Simulator</div>
+        <div class="loading-sub">3D機体モデル・宮崎空港地形データ(DEM/航空写真)を読み込み中...</div>
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- Top-Left Flight Instruments HUD -->
+    <div class="hud-telemetry hud-glass">
+      <div class="hud-brand">
+        <div class="catc-stripe"></div>
+        <div>
+          <div class="hud-brand-main">航空大学校 CATC SR22 (JA71MA)</div>
+          <div class="hud-brand-sub">2D ANIME REAL-TERRAIN SIMULATOR</div>
+        </div>
+      </div>
+      <div class="tele-grid">
+        <div class="tele-cell">
+          <span class="tele-label">対気速度 IAS</span>
+          <span id="hudSpeed" class="tele-val">0 kt</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">高度 MSL</span>
+          <span id="hudAlt" class="tele-val">3 m</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">対地高度 AGL</span>
+          <span id="hudAgl" class="tele-val">0 m</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">方位 HDG</span>
+          <span id="hudHdg" class="tele-val">086°</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">昇降率 V/S</span>
+          <span id="hudVs" class="tele-val">+0 fpm</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">推力 / フラップ</span>
+          <span class="tele-val"><span id="hudThr">0%</span> / <span id="hudFlaps">15°</span></span>
+        </div>
+      </div>
+      <div class="tele-coords">
+        <span id="hudCoords">31.87655°N, 131.43580°E</span>
+      </div>
+    </div>
+
+    <!-- Top-Center Status & Phase Pill -->
+    <div class="hud-top-center">
+      <div id="hudPhase" class="phase-pill hud-glass">ON RUNWAY / READY FOR TAKEOFF</div>
+      <div id="hudNotice" class="notice-pill hidden"></div>
+    </div>
+
+    <!-- Top-Right Customizable Camera & World Settings -->
+    <aside id="settingsPanel" class="settings-panel hud-glass">
+      <div class="panel-header">
+        <span>カメラ・マップ設定</span>
+        <button id="btnTogglePanel" class="panel-toggle-btn" title="パネル折りたたみ">開閉</button>
+      </div>
+      <div class="panel-body">
+        <!-- Location Teleport -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>場所 / シチュエーション</span></div>
+          <select id="teleportSelect" class="select-input">
+            <option value="miyazaki_rwy09" selected>宮崎空港 RWY 09 (出発地点)</option>
+            <option value="miyazaki_wanitsuka">宮崎・青島＆鰐塚山 (空中)</option>
+            <option value="kirishima">霧島連山・韓国岳 (空中)</option>
+            <option value="sakurajima">桜島・錦江湾 (空中)</option>
+            <option value="fuji">富士山・河口湖 (空中)</option>
+          </select>
+        </div>
+
+        <!-- Map Imagery Layer -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>地図・衛星レイヤー</span></div>
+          <div id="layerSeg" class="seg-grid">
+            <button type="button" class="seg-btn active" data-layer="gsi_photo">国土地理院 航空写真</button>
+            <button type="button" class="seg-btn" data-layer="esri_sat">Esri 衛星写真</button>
+            <button type="button" class="seg-btn" data-layer="osm">OpenStreetMap</button>
+            <button type="button" class="seg-btn" data-layer="gsi_std">地理院 標準地図</button>
+          </div>
+          <div id="mapCredit" class="credit-text">国土地理院 衛星・航空写真 / DEM</div>
+        </div>
+
+        <!-- Terrain Relief Exaggeration -->
+        <div class="ctrl-group">
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>地形の起伏倍率 (3D標高)</span>
+              <span id="reliefScaleVal" class="slider-val">1.25x</span>
+            </div>
+            <input id="reliefScale" type="range" min="1.0" max="2.5" step="0.05" value="1.25" />
+          </div>
+        </div>
+
+        <!-- Sky Mood -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>空・時間帯</span></div>
+          <div id="skySeg" class="seg-grid three">
+            <button type="button" class="seg-btn active" data-sky="daylight">昼</button>
+            <button type="button" class="seg-btn" data-sky="sunset">夕方</button>
+            <button type="button" class="seg-btn" data-sky="morning">朝</button>
+          </div>
+        </div>
+
+        <!-- Camera Customization -->
+        <div class="ctrl-group">
+          <div class="ctrl-title">
+            <span>カメラアングル (ドラッグで回転・Cで切替)</span>
+            <button id="btnResetCam" class="small-btn" type="button">戻す</button>
+          </div>
+          <select id="cameraPreset" class="select-input">
+            <option value="chase" selected>標準チェイス (後方追従)</option>
+            <option value="dynamic">ドラマチック追従 (斜め後方)</option>
+            <option value="nose">前方リード (機首カメラ)</option>
+            <option value="wing">主翼マウント</option>
+            <option value="cockpit_top">操縦席上方 (前方視界)</option>
+            <option value="free_orbit">フリーオービット (世界固定)</option>
+          </select>
+
+          <div class="slider-row">
+            <div class="slider-head"><span>距離</span><span id="camDistVal" class="slider-val">14.5m</span></div>
+            <input id="camDist" type="range" min="3.5" max="80" step="0.5" value="14.5" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>水平アングル</span><span id="camAzimVal" class="slider-val">-168°</span></div>
+            <input id="camAzim" type="range" min="-180" max="180" step="1" value="-168" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>上下仰角</span><span id="camElevVal" class="slider-val">11°</span></div>
+            <input id="camElev" type="range" min="-25" max="75" step="1" value="11" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>画角 (FOV)</span><span id="camFovVal" class="slider-val">46°</span></div>
+            <input id="camFov" type="range" min="28" max="80" step="1" value="46" />
+          </div>
+          <label class="chk-row">
+            <input id="chkRollFollow" type="checkbox" checked /> バンクにカメラを少し追従させる
+          </label>
+        </div>
+
+        <!-- Pilot Assists -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>操縦アシスト・演出</span></div>
+          <label class="chk-row">
+            <input id="chkAutoLevel" type="checkbox" checked /> オート水平戻し・失速防止アシスト
+          </label>
+          <label class="chk-row">
+            <input id="chkInvertPitch" type="checkbox" /> 上下キー反転 (↑で機首上げ)
+          </label>
+          <label class="chk-row">
+            <input id="chkSpeedLines" type="checkbox" checked /> 高速時の2Dアニメ集中線
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom-Left Radar Mini-Map & Artificial Horizon -->
+    <div class="hud-bottom-left">
+      <div class="minimap-wrap hud-glass">
+        <canvas id="minimapCanvas" width="152" height="152"></canvas>
+      </div>
+      <div class="horizon-wrap" title="姿勢指示器 (ピッチ / バンク)">
+        <div id="horizonDisc" class="horizon-disc"></div>
+        <div class="horizon-reticle"></div>
+        <div class="horizon-dot"></div>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Cockpit Controls -->
+    <div class="hud-controls hud-glass">
+      <div class="thr-block">
+        <div class="thr-head">
+          <span>スロットル</span>
+          <span id="throttleVal">0%</span>
+        </div>
+        <input id="throttleSlider" type="range" min="0" max="100" step="1" value="0" />
+        <button id="btnFullThrottle" class="btn-accent" type="button">全開離陸パワー (T)</button>
+      </div>
+
+      <div class="flight-pad">
+        <button id="btnPitchDown" class="pad-btn" type="button" title="機首下げ (↑)">▼ 下</button>
+        <button id="btnRollLeft" class="pad-btn" type="button" title="左旋回 (← / A)">◀ 左</button>
+        <button id="btnPitchUp" class="pad-btn" type="button" title="機首上げ (↓)">▲ 上</button>
+        <button id="btnRollRight" class="pad-btn" type="button" title="右旋回 (→ / D)">▶ 右</button>
+      </div>
+
+      <div class="util-btns">
+        <div class="util-row">
+          <button id="btnFlaps" class="action-btn" type="button">フラップ (F)</button>
+          <button id="btnBrakes" class="action-btn" type="button">ブレーキ (B)</button>
+        </div>
+        <div class="util-row">
+          <button id="btnResetFlight" class="action-btn" type="button">初期位置へ戻る (R)</button>
+        </div>
+      </div>
+
+      <div class="key-hint">
+        W/S: 推力 | T: 全開/巡航<br />
+        ↓/↑: 上昇/下降 | ←/→: 旋回<br />
+        ドラッグ: カメラ回転 | P: 一時停止
+      </div>
+    </div>
+  </div>
+
+  <!-- Inlined Three.js + GLTFLoader -->
+  <script>
+/*__THREE_BUNDLE__*/
+  </script>
+
+  <!-- Inlined CATC SR22 (JA71MA) GLB Base64 Asset -->
+  <script>
+/*__SR22_B64__*/
+  </script>
+
+  <!-- Inlined Quadtree 3D Terrain Engine -->
+  <script>
+/*__TERRAIN_JS__*/
+  </script>
+
+  <!-- Inlined SR22 Flight Physics -->
+  <script>
+/*__FLIGHT_JS__*/
+  </script>
+
+  <!-- Inlined Main 2D Anime Renderer & HUD -->
+  <script>
+/*__APP_JS__*/
+  </script>
+</body>
+</html>
