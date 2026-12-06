@@ -1,0 +1,26 @@
+{
+  "name": "CATC SR22 Flight Simulator",
+  "short_name": "SR22 Flight",
+  "description": "航空大学校 Cirrus SR22 (JA71MA) 2Dアニメ風 リアル地形フライトシミュレーター（スマホ横画面対応）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0d1626",
+  "theme_color": "#104bb8",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,667 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #0d1626;
+  color: #edf5ff;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  touch-action: none;
+}
+
+.sim-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#simCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Loading Screen */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: radial-gradient(circle at 50% 45%, #16335c 0%, #091221 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+.loading-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.loading-card {
+  background: rgba(12, 22, 40, 0.88);
+  border: 1px solid rgba(110, 190, 255, 0.35);
+  border-radius: 16px;
+  padding: 20px 28px;
+  text-align: center;
+  max-width: 90vw;
+}
+.loading-title {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+.loading-sub {
+  font-size: 12px;
+  color: #9ecdf5;
+  margin-bottom: 12px;
+}
+.spinner {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 3px solid rgba(120, 200, 255, 0.25);
+  border-top-color: #3cc2ff;
+  animation: spin 0.85s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Portrait Prompt Overlay */
+.portrait-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgba(8, 16, 30, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  gap: 14px;
+}
+@media (orientation: portrait) {
+  .portrait-overlay:not(.dismissed) {
+    display: flex;
+  }
+}
+.rotate-icon {
+  font-size: 46px;
+  animation: tiltHint 1.8s ease-in-out infinite;
+}
+@keyframes tiltHint {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
+}
+.portrait-title {
+  font-size: 18px;
+  font-weight: 800;
+}
+.portrait-desc {
+  font-size: 13px;
+  color: #a8d2f8;
+  line-height: 1.5;
+  max-width: 300px;
+}
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(145, 205, 255, 0.4);
+  color: #eef6ff;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Glass Helper */
+.glass {
+  background: rgba(10, 18, 32, 0.66);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  border: 1px solid rgba(130, 200, 255, 0.28);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* Landmark Screen Callouts Layer */
+.callout-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+.callout-tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(9, 19, 36, 0.72);
+  border: 1px solid rgba(255, 214, 102, 0.62);
+  color: #fff4cc;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* Top Slim Bar (Respecting Left/Right iPhone 13 Notch Safe Areas) */
+.top-bar {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 25;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.tele-strip {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 11px;
+  border-radius: 12px;
+}
+.catc-bar {
+  width: 3px;
+  height: 24px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e0281e, #1b65d4);
+}
+.tele-item {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.tele-k {
+  font-size: 8.5px;
+  color: #88b4dc;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.tele-v {
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.top-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.phase-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cceaff;
+  letter-spacing: 0.04em;
+}
+.toast-chip {
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff6c9;
+  background: rgba(18, 42, 74, 0.9);
+  border: 1px solid rgba(255, 210, 90, 0.58);
+  transition: opacity 0.2s;
+}
+.toast-chip.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.top-actions {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.top-btn {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #eaf4ff;
+  background: rgba(11, 22, 40, 0.78);
+  border: 1px solid rgba(125, 198, 255, 0.34);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.top-btn:active {
+  transform: scale(0.95);
+  background: #1a6cdf;
+}
+.top-btn.active {
+  background: #1b6fe0;
+  border-color: #7cc9ff;
+}
+
+/* Compact Radar Mini-Map below top-left bar */
+.minimap-box {
+  position: fixed;
+  top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 20;
+  padding: 4px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+#minimapCanvas {
+  width: 78px;
+  height: 78px;
+  display: block;
+  border-radius: 7px;
+}
+
+/* Left Bottom Analog Virtual Flight Stick */
+.stick-zone {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 30;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: rgba(10, 20, 38, 0.48);
+  border: 2px solid rgba(125, 202, 255, 0.42);
+  box-shadow: inset 0 0 18px rgba(45, 145, 255, 0.16), 0 6px 20px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stick-crosshair {
+  position: absolute;
+  inset: 14px;
+  border: 1px dashed rgba(140, 205, 255, 0.22);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.stick-lbl {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 800;
+  color: rgba(205, 232, 255, 0.72);
+  pointer-events: none;
+}
+.stick-lbl.top { top: 5px; left: 50%; transform: translateX(-50%); }
+.stick-lbl.bot { bottom: 5px; left: 50%; transform: translateX(-50%); }
+.stick-lbl.lft { left: 7px; top: 50%; transform: translateY(-50%); }
+.stick-lbl.rgt { right: 7px; top: 50%; transform: translateY(-50%); }
+
+.stick-knob {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #62c4ff 0%, #1c65d4 72%, #113c87 100%);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transform: translate(0px, 0px);
+}
+
+/* Right Bottom Control Cluster: Horizon + Quick Pills + Vertical Throttle Lever */
+.right-cluster {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.quick-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+/* Compact Artificial Horizon */
+.horizon-ball {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  border: 1.5px solid rgba(155, 215, 255, 0.55);
+  background: #142236;
+  pointer-events: none;
+}
+.horizon-disc {
+  position: absolute;
+  left: -35%;
+  top: -35%;
+  width: 170%;
+  height: 170%;
+  background: linear-gradient(180deg, #2b89e6 0%, #6ac2ff 49%, #ffffff 49%, #ffffff 51%, #8a643c 51%, #4d341c 100%);
+}
+.horizon-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 2px;
+  background: #ffcf33;
+  transform: translate(-50%, -50%);
+}
+
+.pill-btn {
+  min-width: 62px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(12, 24, 44, 0.78);
+  border: 1px solid rgba(130, 200, 255, 0.36);
+  cursor: pointer;
+  touch-action: none;
+}
+.pill-btn:active,
+.pill-btn.active {
+  background: #2085ec;
+  border-color: #98dcff;
+}
+.pill-btn.takeoff {
+  background: linear-gradient(135deg, #d9261c, #1b65d4);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Tactile Vertical Throttle Track */
+.thr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.thr-pct {
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #90d7ff;
+  background: rgba(10, 20, 38, 0.72);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 198, 255, 0.25);
+}
+.thr-track {
+  position: relative;
+  width: 52px;
+  height: 152px;
+  border-radius: 26px;
+  background: rgba(10, 20, 38, 0.56);
+  border: 2px solid rgba(125, 202, 255, 0.42);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  overflow: hidden;
+}
+.thr-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: linear-gradient(0deg, rgba(28, 125, 235, 0.45), rgba(224, 40, 30, 0.55));
+  pointer-events: none;
+}
+.thr-knob {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 4px;
+  height: 36px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f4f8ff, #bfd4ec);
+  border: 2px solid #1b56b0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  color: #0e2444;
+  pointer-events: none;
+}
+
+/* Tabbed Landscape Modal (Airports / Camera / Map-Audio-Settings) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(5, 11, 22, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.modal-backdrop.hidden {
+  display: none;
+}
+.modal-card {
+  width: min(680px, 100%);
+  max-height: 86dvh;
+  border-radius: 16px;
+  background: rgba(11, 21, 40, 0.94);
+  border: 1px solid rgba(125, 198, 255, 0.36);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(130, 200, 255, 0.2);
+  gap: 8px;
+}
+.tab-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.tab-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(140, 200, 255, 0.24);
+  color: #cbe2fa;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab-btn.active {
+  background: #1b6fe0;
+  border-color: #7cc9ff;
+  color: #ffffff;
+}
+.close-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(155, 210, 255, 0.3);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 10px 14px 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tab-pane.hidden {
+  display: none;
+}
+
+/* Airport Region Filter + Grid */
+.region-pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.reg-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(145, 205, 255, 0.22);
+  color: #cde3fa;
+  cursor: pointer;
+}
+.reg-btn.active {
+  background: #1b6fe0;
+  border-color: #7cc9ff;
+  color: #ffffff;
+}
+.airport-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 7px;
+}
+.ap-card {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(135, 200, 255, 0.22);
+  color: #edf5ff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ap-card:hover, .ap-card.active {
+  background: rgba(27, 111, 224, 0.35);
+  border-color: #6bc2ff;
+}
+.ap-title {
+  font-size: 12px;
+  font-weight: 800;
+}
+.ap-sub {
+  font-size: 10px;
+  color: #9ecbf2;
+}
+
+/* Camera & Settings Forms */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+@media (max-width: 580px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #8bcaff;
+}
+.seg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+.seg-grid.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.seg-btn {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(145, 205, 255, 0.24);
+  color: #d3e7fc;
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: #1b6fe0;
+  border-color: #7cc9ff;
+  color: #ffffff;
+}
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #d2e6fc;
+}
+.slider-val {
+  color: #6fd0ff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: #36b5ff;
+  cursor: pointer;
+}
+.chk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #e4f1ff;
+  padding: 3px 0;
+  cursor: pointer;
+}
+.chk-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: #36b5ff;
+}
+.modal-footer-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}

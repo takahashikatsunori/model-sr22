@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CATC Cirrus SR22 (JA71MA) — Web Apps</title>
+  <link rel="apple-touch-icon" href="./sr22_flight_sim_mobile/icons/apple-touch-icon.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 20%, #194587 0%, #0b1526 70%);
+      color: #edf5ff;
+      font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Segoe UI", system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    header {
+      border-left: 5px solid #e0281e;
+      padding-left: 14px;
+    }
+    h1 {
+      font-size: clamp(20px, 4vw, 28px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .sub {
+      margin-top: 4px;
+      color: #9ecdf7;
+      font-size: 13.5px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      text-decoration: none;
+      color: inherit;
+      background: rgba(14, 25, 46, 0.78);
+      border: 1px solid rgba(125, 195, 255, 0.28);
+      border-radius: 14px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #6bc2ff;
+      background: rgba(20, 38, 70, 0.9);
+    }
+    .card.featured {
+      border-color: rgba(78, 200, 255, 0.65);
+      background: linear-gradient(155deg, rgba(22, 58, 118, 0.85), rgba(12, 23, 44, 0.88));
+    }
+    .badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(58, 168, 255, 0.22);
+      border: 1px solid rgba(90, 195, 255, 0.45);
+      color: #a8dcff;
+    }
+    .card.featured .badge {
+      background: #d9261c;
+      border-color: #ff8c7a;
+      color: #ffffff;
+    }
+    .title {
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+    .desc {
+      font-size: 12.5px;
+      color: #b7d3ee;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>航空大学校 Cirrus SR22 (JA71MA) Project</h1>
+      <p class="sub">Blender 3Dモデル・2Dアニメ離着陸スタジオ・リアル地形フライトシミュレーター</p>
+    </header>
+    <section class="cards">
+      <a class="card featured" href="./sr22_flight_sim_mobile/index.html">
+        <span class="badge">iPhone / スマホ横画面最適化</span>
+        <span class="title">モバイル フライトシミュレーター</span>
+        <span class="desc">全国14空港＋絶景スポット、東京スカイツリー等の3Dランドマーク、エンジン音・風切り音、仮想スティック操作対応（ホーム画面追加可）。</span>
+      </a>
+      <a class="card" href="./sr22_flight_sim/sr22_flight_sim.html">
+        <span class="badge">PC向け 単一HTML</span>
+        <span class="title">デスクトップ フライトシミュレーター</span>
+        <span class="desc">キーボード＆マウス操縦・カメラ自由調整・宮崎空港RWY09発の3D地形フライトシミュレーター。</span>
+      </a>
+      <a class="card" href="./sr22_anime_studio/index.html">
+        <span class="badge">動画書き出しスタジオ</span>
+        <span class="title">2Dアニメ離着陸スタジオ</span>
+        <span class="desc">宮崎・仙台・帯広空港の離着陸アニメをカメラ調整してMP4/WebM動画として書き出し。</span>
+      </a>
+    </section>
+  </main>
+</body>
+</html>

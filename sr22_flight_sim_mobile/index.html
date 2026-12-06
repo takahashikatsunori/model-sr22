@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CATC SR22 Mobile Flight Simulator</title>
+
+  <!-- iOS / Chrome Web App Home Screen Configuration -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SR22 Flight" />
+  <meta name="theme-color" content="#104bb8" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <link rel="stylesheet" href="./css/mobile.css" />
+</head>
+<body>
+  <div class="sim-root">
+    <canvas id="simCanvas"></canvas>
+
+    <!-- 3D Landmark Callout Layer -->
+    <div id="calloutLayer" class="callout-layer"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="loading-title">CATC Cirrus SR22 (JA71MA)</div>
+        <div id="loadingText" class="loading-sub">3D機体モデル・全国地形データ読み込み中...</div>
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- Portrait Orientation Prompt -->
+    <div id="portraitOverlay" class="portrait-overlay">
+      <div class="rotate-icon">📱</div>
+      <div class="portrait-title">横向きにしてお楽しみください</div>
+      <div class="portrait-desc">
+        iPhoneの画面を横に回転させると、左手で操縦桿・右手でスロットルを操縦しやすいレイアウトになります。
+      </div>
+      <button id="btnDismissPortrait" class="btn-ghost" type="button">縦のまま続ける</button>
+    </div>
+
+    <!-- Top Slim Telemetry & Quick Action Bar -->
+    <div class="top-bar">
+      <div class="tele-strip glass">
+        <div class="catc-bar"></div>
+        <div class="tele-item">
+          <span class="tele-k">IAS</span>
+          <span id="hudSpeed" class="tele-v">0 kt</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-k">ALT</span>
+          <span id="hudAlt" class="tele-v">3 m</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-k">AGL</span>
+          <span id="hudAgl" class="tele-v">0 m</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-k">HDG</span>
+          <span id="hudHdg" class="tele-v">085°</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-k">FLAP</span>
+          <span id="hudFlaps" class="tele-v">15°</span>
+        </div>
+      </div>
+
+      <div class="top-center">
+        <div id="hudPhase" class="phase-chip glass">宮崎空港 RWY09 READY</div>
+        <div id="hudNotice" class="toast-chip hidden"></div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnAudio" class="top-btn" type="button" title="エンジン音・風切り音 ON/OFF">🔇 音OFF</button>
+        <button id="btnQuickCam" class="top-btn" type="button" title="カメラ視点切替">📷 視点</button>
+        <button id="btnOpenAirports" class="top-btn active" type="button">🛫 空港</button>
+        <button id="btnOpenSettings" class="top-btn" type="button">⚙ 設定</button>
+      </div>
+    </div>
+
+    <!-- Compact Radar Mini-Map -->
+    <div class="minimap-box glass">
+      <canvas id="minimapCanvas" width="96" height="96"></canvas>
+    </div>
+
+    <!-- Left Bottom Analog Virtual Flight Stick -->
+    <div id="stickZone" class="stick-zone">
+      <div class="stick-crosshair"></div>
+      <span id="stickLblTop" class="stick-lbl top">▲ 上昇</span>
+      <span id="stickLblBot" class="stick-lbl bot">▼ 下降</span>
+      <span class="stick-lbl lft">◀</span>
+      <span class="stick-lbl rgt">▶</span>
+      <div id="stickKnob" class="stick-knob"></div>
+    </div>
+
+    <!-- Right Bottom Throttle Lever & Quick Flight Pills -->
+    <div class="right-cluster">
+      <div class="quick-col">
+        <div class="horizon-ball">
+          <div id="horizonDisc" class="horizon-disc"></div>
+          <div class="horizon-mark"></div>
+        </div>
+        <button id="btnFullThrottle" class="pill-btn takeoff" type="button">全開</button>
+        <button id="btnFlaps" class="pill-btn" type="button">FLAP</button>
+        <button id="btnBrakes" class="pill-btn" type="button">BRK</button>
+      </div>
+      <div class="thr-wrap">
+        <div id="throttleVal" class="thr-pct">0%</div>
+        <div id="thrTrack" class="thr-track">
+          <div id="thrFill" class="thr-fill"></div>
+          <div id="thrKnob" class="thr-knob">THR</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabbed Settings & Airport Picker Modal -->
+    <div id="modalBackdrop" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div class="tab-bar">
+            <button type="button" class="tab-btn active" data-tab="airports">🛫 空港・出発地</button>
+            <button type="button" class="tab-btn" data-tab="camera">📷 カメラ調整</button>
+            <button type="button" class="tab-btn" data-tab="world">🗺 地図・音・操作</button>
+          </div>
+          <button id="btnCloseModal" class="close-btn" type="button">✕ 閉じる</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Tab 1: Japanese Airports -->
+          <div id="tab-airports" class="tab-pane">
+            <div id="regionPills" class="region-pills"></div>
+            <div id="airportGrid" class="airport-grid"></div>
+          </div>
+
+          <!-- Tab 2: Camera Customization -->
+          <div id="tab-camera" class="tab-pane hidden">
+            <div class="two-col">
+              <div class="field">
+                <div class="field-title">カメラプリセット</div>
+                <div id="camPresetSeg" class="seg-grid">
+                  <button type="button" class="seg-btn active" data-cam="chase">標準チェイス</button>
+                  <button type="button" class="seg-btn" data-cam="dynamic">斜めドラマチック</button>
+                  <button type="button" class="seg-btn" data-cam="nose">機首前方</button>
+                  <button type="button" class="seg-btn" data-cam="wing">主翼マウント</button>
+                  <button type="button" class="seg-btn" data-cam="cockpit_top">操縦席上方</button>
+                  <button type="button" class="seg-btn" data-cam="free_orbit">フリー</button>
+                </div>
+                <label class="chk-row" style="margin-top:6px;">
+                  <input id="chkRollFollow" type="checkbox" checked /> バンクにカメラを追従させる
+                </label>
+                <div class="modal-footer-actions">
+                  <button id="btnResetCam" class="pill-btn" type="button">カメラを戻す</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="slider-row">
+                  <div class="slider-head"><span>距離</span><span id="camDistVal" class="slider-val">14.5m</span></div>
+                  <input id="camDist" type="range" min="3.5" max="75" step="0.5" value="14.5" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><span>水平角</span><span id="camAzimVal" class="slider-val">-168°</span></div>
+                  <input id="camAzim" type="range" min="-180" max="180" step="1" value="-168" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><span>上下仰角</span><span id="camElevVal" class="slider-val">11°</span></div>
+                  <input id="camElev" type="range" min="-25" max="70" step="1" value="11" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><span>画角 (FOV)</span><span id="camFovVal" class="slider-val">48°</span></div>
+                  <input id="camFov" type="range" min="30" max="80" step="1" value="48" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Map, Relief, Sound & Assist -->
+          <div id="tab-world" class="tab-pane hidden">
+            <div class="two-col">
+              <div class="field">
+                <div class="field-title">地図・航空写真レイヤー</div>
+                <div id="layerSeg" class="seg-grid">
+                  <button type="button" class="seg-btn active" data-layer="gsi_photo">国土地理院 航空写真</button>
+                  <button type="button" class="seg-btn" data-layer="esri_sat">Esri 衛星写真</button>
+                  <button type="button" class="seg-btn" data-layer="osm">OpenStreetMap</button>
+                  <button type="button" class="seg-btn" data-layer="gsi_std">地理院 標準地図</button>
+                </div>
+
+                <div class="field-title" style="margin-top:6px;">空・時間帯</div>
+                <div id="skySeg" class="seg-grid three">
+                  <button type="button" class="seg-btn active" data-sky="daylight">昼</button>
+                  <button type="button" class="seg-btn" data-sky="sunset">夕方</button>
+                  <button type="button" class="seg-btn" data-sky="morning">朝</button>
+                </div>
+
+                <div class="slider-row" style="margin-top:6px;">
+                  <div class="slider-head"><span>地形起伏倍率 (3D標高)</span><span id="reliefScaleVal" class="slider-val">1.25x</span></div>
+                  <input id="reliefScale" type="range" min="1.0" max="2.5" step="0.05" value="1.25" />
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-title">サウンド &amp; 操縦設定</div>
+                <div class="slider-row">
+                  <div class="slider-head"><span>音量（エンジン＋風切り音）</span><span id="audioVolVal" class="slider-val">65%</span></div>
+                  <input id="audioVol" type="range" min="0" max="100" step="5" value="65" />
+                </div>
+                <label class="chk-row">
+                  <input id="chkGyro" type="checkbox" /> スマホ傾きジャイロ操縦 (実験的)
+                </label>
+                <label class="chk-row">
+                  <input id="chkYokeInvert" type="checkbox" /> 実機操縦桿モード (下引きで上昇)
+                </label>
+                <label class="chk-row">
+                  <input id="chkAutoLevel" type="checkbox" checked /> オート水平戻し・失速防止
+                </label>
+                <label class="chk-row">
+                  <input id="chkCallouts" type="checkbox" checked /> 主要建造物ラベル表示
+                </label>
+                <div class="modal-footer-actions">
+                  <button id="btnResetFlight" class="pill-btn" type="button">現在の空港でリスタート</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Three.js & GLTFLoader -->
+  <script src="../sr22_anime_studio/vendor/three-bundle.js"></script>
+  <script src="./js/airports_data.js"></script>
+  <script src="./js/terrain.js"></script>
+  <script src="./js/landmarks.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/flight.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
