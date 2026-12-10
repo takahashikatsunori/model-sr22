@@ -288,8 +288,8 @@ html, body {
   left: max(14px, env(safe-area-inset-left));
   bottom: max(10px, env(safe-area-inset-bottom));
   z-index: 30;
-  width: 132px;
-  height: 132px;
+  width: 144px;
+  height: 144px;
   border-radius: 50%;
   background: rgba(10, 20, 38, 0.48);
   border: 2px solid rgba(125, 202, 255, 0.42);
@@ -305,6 +305,25 @@ html, body {
   border: 1px dashed rgba(140, 205, 255, 0.22);
   border-radius: 50%;
   pointer-events: none;
+}
+.stick-mid-ring {
+  position: absolute;
+  inset: 38px;
+  border: 1px dashed rgba(145, 210, 255, 0.30);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.stick-vec {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 2.5px;
+  width: 0px;
+  background: linear-gradient(90deg, rgba(130, 220, 255, 0.25), rgba(130, 225, 255, 0.9));
+  transform-origin: left center;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 2px;
 }
 .stick-lbl {
   position: absolute;
@@ -323,10 +342,14 @@ html, body {
   height: 52px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 32%, #62c4ff 0%, #1c65d4 72%, #113c87 100%);
-  border: 2px solid rgba(255, 255, 255, 0.75);
+  border: 2px solid rgba(255, 255, 255, 0.78);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   pointer-events: none;
   transform: translate(0px, 0px);
+  transition: transform 0.14s ease-out;
+}
+.stick-knob.dragging {
+  transition: none;
 }
 
 /* Right Bottom Control Cluster: Horizon + Quick Pills + Vertical Throttle Lever */
@@ -418,13 +441,33 @@ html, body {
 .thr-track {
   position: relative;
   width: 52px;
-  height: 152px;
+  height: 168px;
   border-radius: 26px;
   background: rgba(10, 20, 38, 0.56);
   border: 2px solid rgba(125, 202, 255, 0.42);
   box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45);
   touch-action: none;
   overflow: hidden;
+}
+.thr-ticks {
+  position: absolute;
+  inset: 22px 6px;
+  pointer-events: none;
+}
+.thr-ticks span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(185, 225, 255, 0.25);
+}
+.thr-ticks span.t75 { top: 25%; }
+.thr-ticks span.t50 { top: 50%; }
+.thr-ticks span.t25 { top: 75%; }
+.thr-ticks span.cruise {
+  top: 28%;
+  height: 2px;
+  background: rgba(92, 235, 148, 0.65);
 }
 .thr-fill {
   position: absolute;

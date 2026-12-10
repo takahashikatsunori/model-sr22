@@ -90,6 +90,8 @@
     <!-- Left Bottom Analog Virtual Flight Stick -->
     <div id="stickZone" class="stick-zone">
       <div class="stick-crosshair"></div>
+      <div class="stick-mid-ring"></div>
+      <div id="stickVec" class="stick-vec"></div>
       <span id="stickLblTop" class="stick-lbl top">▲ 上昇</span>
       <span id="stickLblBot" class="stick-lbl bot">▼ 下降</span>
       <span class="stick-lbl lft">◀</span>
@@ -111,6 +113,12 @@
       <div class="thr-wrap">
         <div id="throttleVal" class="thr-pct">0%</div>
         <div id="thrTrack" class="thr-track">
+          <div class="thr-ticks">
+            <span class="t75"></span>
+            <span class="cruise" title="巡航目安 72%"></span>
+            <span class="t50"></span>
+            <span class="t25"></span>
+          </div>
           <div id="thrFill" class="thr-fill"></div>
           <div id="thrKnob" class="thr-knob">THR</div>
         </div>
@@ -184,8 +192,8 @@
               <div class="field">
                 <div class="field-title">地図・航空写真レイヤー</div>
                 <div id="layerSeg" class="seg-grid">
-                  <button type="button" class="seg-btn active" data-layer="gsi_photo">国土地理院 航空写真</button>
-                  <button type="button" class="seg-btn" data-layer="esri_sat">Esri 衛星写真</button>
+                  <button type="button" class="seg-btn active" data-layer="esri_sat">Esri 衛星写真</button>
+                  <button type="button" class="seg-btn" data-layer="gsi_photo">国土地理院 航空写真</button>
                   <button type="button" class="seg-btn" data-layer="osm">OpenStreetMap</button>
                   <button type="button" class="seg-btn" data-layer="gsi_std">地理院 標準地図</button>
                 </div>
@@ -208,6 +216,10 @@
                 <div class="slider-row">
                   <div class="slider-head"><span>音量（エンジン＋風切り音）</span><span id="audioVolVal" class="slider-val">65%</span></div>
                   <input id="audioVol" type="range" min="0" max="100" step="5" value="65" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><span>操舵感度（アナログ応答）</span><span id="controlSensVal" class="slider-val">0.9x</span></div>
+                  <input id="controlSens" type="range" min="0.5" max="1.5" step="0.05" value="0.90" />
                 </div>
                 <label class="chk-row">
                   <input id="chkGyro" type="checkbox" /> スマホ傾きジャイロ操縦 (実験的)

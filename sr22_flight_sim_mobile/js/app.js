@@ -446,7 +446,7 @@
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4);
   const terrain = TerrainEngine.create(scene, sharedUniforms, {
     maxAniso,
-    layerId: "gsi_photo",
+    layerId: "esri_sat",
     reliefScale: 1.25,
   });
   const landmarks = LandmarkManager.create(scene, terrain, createAnimeToonMaterial);
@@ -652,9 +652,9 @@
       (gltf) => {
         const model = gltf.scene;
         convertAircraftMaterials(model);
-        aircraftRoot.add(model);
 
-        aircraftRoot.updateMatrixWorld(true);
+        // Measure local bounding box BEFORE attaching to aircraftRoot so airport terrain altitude never offsets model.position.y
+        model.updateMatrixWorld(true);
         const bbox = new THREE.Box3().setFromObject(model);
         if (Math.abs(bbox.min.y) > 0.001) model.position.y -= bbox.min.y;
 
@@ -663,6 +663,8 @@
         flapPivotRight = model.getObjectByName("SR22_Flap_Pivot_Right");
         flapSignL = detectFlapSign(flapPivotLeft);
         flapSignR = detectFlapSign(flapPivotRight);
+
+        aircraftRoot.add(model);
 
         if (propPivot) {
           propBlurMat = new THREE.MeshBasicMaterial({
@@ -769,24 +771,41 @@
     syncCameraUI();
   }, { passive: false });
 
-  // Multi-Touch Independent Left Virtual Flight Stick
+  // Multi-Touch Independent Left Virtual Flight Stick (Relative Origin + Analog Precision)
   const stickZone = document.getElementById("stickZone");
   const stickKnob = document.getElementById("stickKnob");
+  const stickVec = document.getElementById("stickVec");
   let stickPointerId = null;
-  const STICK_MAX_R = 40;
+  let stickOriginX = 0;
+  let stickOriginY = 0;
+  let stickOriginOffX = 0;
+  let stickOriginOffY = 0;
+  const STICK_MAX_R = 50;
 
   function updateStickFromEvent(clientX, clientY) {
-    const rect = stickZone.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
-    let dx = clientX - cx;
-    let dy = clientY - cy;
+    let dx = clientX - stickOriginX;
+    let dy = clientY - stickOriginY;
     const dist = Math.hypot(dx, dy);
     if (dist > STICK_MAX_R) {
       dx = (dx / dist) * STICK_MAX_R;
       dy = (dy / dist) * STICK_MAX_R;
     }
-    stickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    const visX = stickOriginOffX + dx;
+    const visY = stickOriginOffY + dy;
+    stickKnob.style.transform = `translate(${visX.toFixed(1)}px, ${visY.toFixed(1)}px)`;
+
+    if (stickVec) {
+      const len = Math.hypot(dx, dy);
+      if (len > 3) {
+        const angDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        stickVec.style.opacity = "1";
+        stickVec.style.width = `${len.toFixed(1)}px`;
+        stickVec.style.transform = `translate(${stickOriginOffX.toFixed(1)}px, ${stickOriginOffY.toFixed(1)}px) rotate(${angDeg.toFixed(1)}deg)`;
+      } else {
+        stickVec.style.opacity = "0";
+      }
+    }
+
     flight.setStick(dx / STICK_MAX_R, -dy / STICK_MAX_R);
   }
 
@@ -796,6 +815,16 @@
     unlockAudioOnFirstGesture();
     if (stickPointerId !== null) return;
     stickPointerId = e.pointerId;
+    stickKnob.classList.add("dragging");
+
+    const rect = stickZone.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    stickOriginX = Math.max(cx - 22, Math.min(cx + 22, e.clientX));
+    stickOriginY = Math.max(cy - 22, Math.min(cy + 22, e.clientY));
+    stickOriginOffX = stickOriginX - cx;
+    stickOriginOffY = stickOriginY - cy;
+
     try { stickZone.setPointerCapture(e.pointerId); } catch (_) {}
     updateStickFromEvent(e.clientX, e.clientY);
   });
@@ -806,18 +835,23 @@
   const resetStickPtr = (e) => {
     if (e.pointerId !== stickPointerId) return;
     stickPointerId = null;
+    stickKnob.classList.remove("dragging");
     stickKnob.style.transform = "translate(0px, 0px)";
+    if (stickVec) stickVec.style.opacity = "0";
     flight.setStick(0, 0);
   };
   stickZone.addEventListener("pointerup", resetStickPtr);
   stickZone.addEventListener("pointercancel", resetStickPtr);
 
-  // Multi-Touch Independent Right Vertical Throttle Lever
+  // Multi-Touch Independent Right Relative Vertical Throttle Lever
   const thrTrack = document.getElementById("thrTrack");
   const thrKnob = document.getElementById("thrKnob");
   const thrFill = document.getElementById("thrFill");
   const thrPctEl = document.getElementById("throttleVal");
   let thrPointerId = null;
+  let thrStartY = 0;
+  let thrStartVal = 0;
+  const THR_SENS_PX = 185;
 
   function syncThrottleVisual(thr01) {
     const pct = Math.round(thr01 * 100);
@@ -829,10 +863,8 @@
   }
 
   function updateThrottleFromEvent(clientY) {
-    const rect = thrTrack.getBoundingClientRect();
-    const pad = 18;
-    const rel = 1.0 - (clientY - (rect.top + pad)) / Math.max(20, rect.height - pad * 2);
-    const thr01 = Math.max(0, Math.min(1, rel));
+    const delta = (thrStartY - clientY) / THR_SENS_PX;
+    const thr01 = Math.max(0, Math.min(1, thrStartVal + delta));
     flight.setThrottle(thr01);
     syncThrottleVisual(thr01);
   }
@@ -843,8 +875,9 @@
     unlockAudioOnFirstGesture();
     if (thrPointerId !== null) return;
     thrPointerId = e.pointerId;
+    thrStartY = e.clientY;
+    thrStartVal = flight.state.throttle;
     try { thrTrack.setPointerCapture(e.pointerId); } catch (_) {}
-    updateThrottleFromEvent(e.clientY);
   });
   thrTrack.addEventListener("pointermove", (e) => {
     if (e.pointerId !== thrPointerId) return;
@@ -961,8 +994,8 @@
       }
     }
 
-    const groundAtCam = terrain.getTerrainElevationAt(camera.position.x, camera.position.z);
-    if (camera.position.y < groundAtCam + 1.65) camera.position.y = groundAtCam + 1.65;
+    const groundAtCam = terrain.getRenderedSurfaceElevationAt(camera.position.x, camera.position.z);
+    if (camera.position.y < groundAtCam + 1.85) camera.position.y = groundAtCam + 1.85;
     camera.lookAt(lookTarget);
   }
 
@@ -1389,12 +1422,14 @@
     });
     bindRange("reliefScale", "reliefScaleVal", "x", (v) => {
       terrain.setReliefScale(v);
+      terrain.update(flight.state.x, flight.state.z);
       if (flight.state.onGround) {
-        flight.state.y = terrain.getTerrainElevationAt(flight.state.x, flight.state.z);
+        flight.state.y = terrain.getAircraftGroundElevationAt(flight.state.x, flight.state.z, flight.state.headingRad);
       }
       landmarks.syncAllImmediate();
     });
     bindRange("audioVol", "audioVolVal", "%", (v) => audio.setVolume(v / 100));
+    bindRange("controlSens", "controlSensVal", "x", (v) => flight.setSensitivity(v));
 
     document.getElementById("chkGyro").addEventListener("change", (e) => setGyroEnabled(e.target.checked));
     document.getElementById("chkYokeInvert").addEventListener("change", (e) => {

@@ -13,11 +13,11 @@
   const DEG2RAD = Math.PI / 180.0;
   const RAD2DEG = 180.0 / Math.PI;
 
-  const TILE_SEG = 20;
+  const TILE_SEG = 24;
   const GRID_N = TILE_SEG + 1;
   const SKIRT_DROP = 45.0;
   const MAX_CACHE_MESHES = 135;
-  const MAX_ELEV_REBUILDS_PER_FRAME = 5;
+  const MAX_ELEV_REBUILDS_PER_FRAME = 6;
 
   const LAYERS = {
     gsi_photo: {
@@ -67,7 +67,7 @@
       this.scene = scene;
       this.sharedUniforms = sharedUniforms;
       this.maxAniso = (options && options.maxAniso) || 4;
-      this.layerId = (options && options.layerId) || "gsi_photo";
+      this.layerId = (options && options.layerId) || "esri_sat";
       this.reliefScale = (options && options.reliefScale) || 1.25;
 
       this.group = new THREE.Group();
@@ -360,6 +360,66 @@
       return this._sampleRawElevAtTileFrac(14, xf, yf) * this.reliefScale;
     }
 
+    /**
+     * Exact barycentric plane elevation of the rendered GPU triangle containing (worldX, worldZ).
+     * Eliminates discrepancies between raw 256x256 DEM pixels and 24x24 planar mesh triangles.
+     */
+    getRenderedSurfaceElevationAt(worldX, worldZ) {
+      for (const key of this.activeKeys) {
+        const entry = this.meshPool.get(key);
+        if (!entry || !entry.bounds) continue;
+        const b = entry.bounds;
+        if (worldX < b.xMin || worldX > b.xMax || worldZ < b.zMin || worldZ > b.zMax) continue;
+
+        if (entry.dirtyElev) {
+          this._rebuildTileElevation(entry);
+        }
+
+        const u = clamp((worldX - b.xMin) / Math.max(1e-6, b.xMax - b.xMin), 0.0, 0.999999);
+        const v = clamp((worldZ - b.zMin) / Math.max(1e-6, b.zMax - b.zMin), 0.0, 0.999999);
+        const gx = u * TILE_SEG;
+        const gz = v * TILE_SEG;
+        const ix = Math.min(TILE_SEG - 1, Math.floor(gx));
+        const iz = Math.min(TILE_SEG - 1, Math.floor(gz));
+        const fx = gx - ix;
+        const fz = gz - iz;
+
+        const a = iz * GRID_N + ix;
+        const bIdx = a + 1;
+        const c = a + GRID_N;
+        const d = c + 1;
+
+        const pos = entry.posAttr;
+        const hA = pos.getY(a);
+        const hB = pos.getY(bIdx);
+        const hC = pos.getY(c);
+        const hD = pos.getY(d);
+
+        if (fx + fz <= 1.0) {
+          return hA * (1.0 - fx - fz) + hB * fx + hC * fz;
+        }
+        return hB * (1.0 - fz) + hC * (1.0 - fx) + hD * (fx + fz - 1.0);
+      }
+      return this.getTerrainElevationAt(worldX, worldZ);
+    }
+
+    /**
+     * Sample rendered mesh height across the aircraft's landing-gear footprint so tires never sink
+     * into sloped airport plateaus or terrain ridges.
+     */
+    getAircraftGroundElevationAt(worldX, worldZ, headingRad = 0) {
+      const fx = Math.sin(headingRad);
+      const fz = -Math.cos(headingRad);
+      const rx = Math.cos(headingRad);
+      const rz = Math.sin(headingRad);
+      const hC = this.getRenderedSurfaceElevationAt(worldX, worldZ);
+      const hF = this.getRenderedSurfaceElevationAt(worldX + fx * 2.6, worldZ + fz * 2.6);
+      const hB = this.getRenderedSurfaceElevationAt(worldX - fx * 2.4, worldZ - fz * 2.4);
+      const hL = this.getRenderedSurfaceElevationAt(worldX - rx * 2.0, worldZ - rz * 2.0);
+      const hR = this.getRenderedSurfaceElevationAt(worldX + rx * 2.0, worldZ + rz * 2.0);
+      return Math.max(hC, hF, hB, hL, hR) + 0.08;
+    }
+
     _buildImageryUrls(layerId, z, wx, ty) {
       if (layerId === "gsi_photo") {
         return [
@@ -370,6 +430,7 @@
       if (layerId === "esri_sat") {
         return [
           `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${wx}`,
+          `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${wx}/${ty}.jpg`,
         ];
       }
       if (layerId === "osm") {
@@ -801,9 +862,11 @@
         entry.lastUsedFrame = this._frameCounter;
         entry.mesh.visible = true;
 
-        if (entry.dirtyElev && rebuildBudget > 0) {
+        const b = entry.bounds;
+        const underAircraft = b && focusX >= b.xMin && focusX <= b.xMax && focusZ >= b.zMin && focusZ <= b.zMax;
+        if (entry.dirtyElev && (underAircraft || rebuildBudget > 0)) {
           this._rebuildTileElevation(entry);
-          rebuildBudget--;
+          if (!underAircraft) rebuildBudget--;
         }
       }
 
