@@ -11,6 +11,8 @@
 - **`sr22_flight_sim/`**
   - 1つのHTMLファイルで動作する2Dアニメ風 3D地形フライトシミュレーター（`sr22_flight_sim.html`）。`src/` 配下のモジュールから `build_single_html.py` により単一HTMLへビルドされます。
   - 宮崎空港 RWY 09 出発地点を初期位置とし、国土地理院 航空写真・標準地図／Esri World Imagery／OpenStreetMap と国土地理院 `dem_png`（国外は AWS Terrarium DEM）による3D標高起伏上で自由に操縦・カメラ調整できます。
+- **`sr22_papercraft_viewer.html`**
+  - GitHub Pages・スマートフォン対応の単一HTML 3Dペーパークラフト段階組立ビューア（`sr22_papercraft_scale/scripts/03_build_papercraft_viewer.py` で生成）。1:40スケール高剛性骨格版（全25段階）とデフォルメ版（全18段階）を切り替え、1段階ずつの進捗・差込スライド・透視モード・自由回転拡大縮小に対応しています。
 - **`sr22_papercraft/`**
   - デフォルメ仕様の Cirrus SR22（JA71MA）A4ペーパークラフト展開図PDF（`sheets/SR22_JA71MA_Papercraft_A4_Sheets.pdf`）、日本語組立説明書（`sheets/SR22_JA71MA_Papercraft_Manual_JP.pdf` / `manual_jp.html`）、Blenderソース（`sr22_deformed_papercraft.blend`）およびプレビュー画像（`renders/`）。
 - **`sr22_papercraft_scale/`**
